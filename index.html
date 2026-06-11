@@ -175,7 +175,7 @@
       <span class="receipt-label">今日合計</span>
       <span class="receipt-nums">
         <span class="total" id="total-kcal">0</span>
-        <span class="of"> / <span id="target-kcal">900</span> kcal</span>
+        <span class="of"> / <span id="target-kcal">2100</span> kcal</span>
       </span>
     </div>
     <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
@@ -183,7 +183,7 @@
       <span class="receipt-label">蛋白質</span>
       <span class="receipt-nums protein-nums">
         <span class="ptotal" id="total-protein">0</span>
-        <span class="of"> / <span id="target-protein">120</span> g</span>
+        <span class="of"> / <span id="target-protein">140</span> g</span>
       </span>
     </div>
     <div class="bar"><div class="bar-fill protein-fill" id="protein-fill"></div></div>
@@ -277,8 +277,8 @@ const BUILTIN_FOODS = [
 
 const CATEGORIES = ['澱粉', '蛋白質', '脂肪', '便當', '飲品', '自訂'];
 const STORAGE_KEY = 'calorie-calc';
-const DEFAULT_TARGET = 900;
-const DEFAULT_PROTEIN_TARGET = 120;
+const DEFAULT_TARGET = 2100;
+const DEFAULT_PROTEIN_TARGET = 140;
 
 let state = {
   target: DEFAULT_TARGET,
