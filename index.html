@@ -64,6 +64,8 @@
   .bar { margin-top: 10px; height: 12px; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--paper); }
   .bar-fill { height: 100%; width: 0; background: var(--green); transition: width .25s ease; }
   .receipt.over .bar-fill { background: var(--tomato); }
+  .receipt-protein { text-align: right; font: 700 14px var(--mono); color: var(--ink-soft); margin-top: 2px; }
+  .receipt-protein span { color: var(--green-deep); font-size: 16px; }
   .receipt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border-top: 1.5px dashed var(--line); padding-top: 8px; }
   .receipt-foot .hint { font-size: 12px; color: var(--ink-soft); }
   .receipt.over .receipt-foot .hint { color: var(--tomato); font-weight: 700; }
@@ -166,6 +168,7 @@
         <span class="of"> / <span id="target-kcal">700</span> kcal</span>
       </span>
     </div>
+    <div class="receipt-protein">蛋白質 <span id="total-protein">0</span> g</div>
     <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
     <div class="receipt-foot">
       <span class="hint" id="receipt-hint">尚未選擇食材</span>
@@ -195,6 +198,10 @@
           <label for="cf-kcal">大卡</label>
           <input id="cf-kcal" type="number" min="0" placeholder="280" inputmode="numeric">
         </div>
+        <div class="field">
+          <label for="cf-protein">蛋白質（選填）</label>
+          <input id="cf-protein" type="number" min="0" step="0.1" placeholder="10" inputmode="decimal">
+        </div>
       </div>
       <p class="form-error" id="form-error"></p>
       <button class="add-btn" type="submit">加入食材</button>
@@ -207,52 +214,34 @@
 <script>
 const BUILTIN_FOODS = [
   // 主食
-  { id: 'rice',      name: '白飯',           unit: '1碗', amount: 200, amountUnit: 'g',  kcal: 280, category: '主食' },
-  { id: 'brownrice', name: '糙米飯',         unit: '1碗', amount: 200, amountUnit: 'g',  kcal: 250, category: '主食' },
-  { id: 'toast',     name: '白吐司',         unit: '1片', amount: 30,  amountUnit: 'g',  kcal: 80,  category: '主食' },
-  { id: 'mantou',    name: '饅頭',           unit: '1顆', amount: 100, amountUnit: 'g',  kcal: 230, category: '主食' },
-  { id: 'noodle',    name: '麵條（熟）',     unit: '1碗', amount: 200, amountUnit: 'g',  kcal: 220, category: '主食' },
-  { id: 'sweetpot',  name: '地瓜',           unit: '1條', amount: 110, amountUnit: 'g',  kcal: 130, category: '主食' },
-  { id: 'oats',      name: '燕麥片',         unit: '3匙', amount: 30,  amountUnit: 'g',  kcal: 115, category: '主食' },
-  { id: 'dumpling',  name: '水餃',           unit: '5顆', amount: 120, amountUnit: 'g',  kcal: 230, category: '主食' },
+  { id: 'spaghetti', name: '義大利麵（熟）', unit: '1盤', amount: 200, amountUnit: 'g',  kcal: 300, protein: 11,  category: '主食' },
+  { id: 'sweetpot',  name: '地瓜',           unit: '1條', amount: 110, amountUnit: 'g',  kcal: 130, protein: 1.5, category: '主食' },
+  { id: 'potato',    name: '馬鈴薯',         unit: '1顆', amount: 180, amountUnit: 'g',  kcal: 140, protein: 3.5, category: '主食' },
+  { id: 'oats',      name: '燕麥片',         unit: '3匙', amount: 30,  amountUnit: 'g',  kcal: 115, protein: 4,   category: '主食' },
+  { id: 'dumpling',  name: '水餃',           unit: '5顆', amount: 120, amountUnit: 'g',  kcal: 230, protein: 9,   category: '主食' },
   // 蛋白質
-  { id: 'chickbr',   name: '雞胸肉（熟）',   unit: '1份', amount: 100, amountUnit: 'g',  kcal: 165, category: '蛋白質' },
-  { id: 'chickleg',  name: '雞腿（帶皮）',   unit: '1隻', amount: 100, amountUnit: 'g',  kcal: 210, category: '蛋白質' },
-  { id: 'friedchk',  name: '炸雞排',         unit: '1片', amount: 200, amountUnit: 'g',  kcal: 550, category: '蛋白質' },
-  { id: 'egg',       name: '水煮蛋',         unit: '1顆', amount: 55,  amountUnit: 'g',  kcal: 75,  category: '蛋白質' },
-  { id: 'pork',      name: '豬里肌',         unit: '1份', amount: 100, amountUnit: 'g',  kcal: 200, category: '蛋白質' },
-  { id: 'beef',      name: '牛肉（瘦）',     unit: '1份', amount: 100, amountUnit: 'g',  kcal: 250, category: '蛋白質' },
-  { id: 'salmon',    name: '鮭魚',           unit: '1片', amount: 100, amountUnit: 'g',  kcal: 210, category: '蛋白質' },
-  { id: 'tilapia',   name: '鯛魚片',         unit: '1片', amount: 100, amountUnit: 'g',  kcal: 100, category: '蛋白質' },
-  { id: 'tofu',      name: '嫩豆腐',         unit: '半盒', amount: 150, amountUnit: 'g', kcal: 80,  category: '蛋白質' },
-  { id: 'shrimp',    name: '蝦仁',           unit: '1份', amount: 100, amountUnit: 'g',  kcal: 100, category: '蛋白質' },
-  // 蔬菜
-  { id: 'greens',    name: '燙青菜',         unit: '1碟', amount: 100, amountUnit: 'g',  kcal: 25,  category: '蔬菜' },
-  { id: 'cabbage',   name: '炒高麗菜',       unit: '1碟', amount: 100, amountUnit: 'g',  kcal: 60,  category: '蔬菜' },
-  { id: 'broccoli',  name: '花椰菜',         unit: '1碟', amount: 100, amountUnit: 'g',  kcal: 30,  category: '蔬菜' },
-  { id: 'tomato',    name: '番茄',           unit: '1顆', amount: 150, amountUnit: 'g',  kcal: 25,  category: '蔬菜' },
-  { id: 'salad',     name: '生菜沙拉（無醬）', unit: '1碗', amount: 100, amountUnit: 'g', kcal: 20, category: '蔬菜' },
-  // 水果
-  { id: 'banana',    name: '香蕉',           unit: '1根', amount: 100, amountUnit: 'g',  kcal: 90,  category: '水果' },
-  { id: 'apple',     name: '蘋果',           unit: '1顆', amount: 130, amountUnit: 'g',  kcal: 70,  category: '水果' },
-  { id: 'guava',     name: '芭樂',           unit: '半顆', amount: 160, amountUnit: 'g', kcal: 60,  category: '水果' },
-  { id: 'kiwi',      name: '奇異果',         unit: '1顆', amount: 80,  amountUnit: 'g',  kcal: 45,  category: '水果' },
-  { id: 'grape',     name: '葡萄',           unit: '10顆', amount: 80, amountUnit: 'g',  kcal: 55,  category: '水果' },
+  { id: 'chickbr',   name: '雞胸肉（熟）',   unit: '1份', amount: 100, amountUnit: 'g',  kcal: 165, protein: 31,  category: '蛋白質' },
+  { id: 'chickleg',  name: '雞腿（帶皮）',   unit: '1隻', amount: 100, amountUnit: 'g',  kcal: 210, protein: 24,  category: '蛋白質' },
+  { id: 'egg',       name: '水煮蛋',         unit: '1顆', amount: 55,  amountUnit: 'g',  kcal: 75,  protein: 7,   category: '蛋白質' },
+  { id: 'friedegg',  name: '煎蛋',           unit: '1顆', amount: 60,  amountUnit: 'g',  kcal: 100, protein: 7,   category: '蛋白質' },
+  { id: 'scregg',    name: '炒蛋',           unit: '1份', amount: 100, amountUnit: 'g',  kcal: 165, protein: 11,  category: '蛋白質' },
+  { id: 'pork',      name: '豬里肌',         unit: '1份', amount: 100, amountUnit: 'g',  kcal: 200, protein: 26,  category: '蛋白質' },
+  { id: 'beef',      name: '牛肉（瘦）',     unit: '1份', amount: 100, amountUnit: 'g',  kcal: 250, protein: 26,  category: '蛋白質' },
+  { id: 'salmon',    name: '鮭魚',           unit: '1片', amount: 100, amountUnit: 'g',  kcal: 210, protein: 22,  category: '蛋白質' },
+  { id: 'tilapia',   name: '鯛魚片',         unit: '1片', amount: 100, amountUnit: 'g',  kcal: 100, protein: 18,  category: '蛋白質' },
+  { id: 'tofu',      name: '嫩豆腐',         unit: '半盒', amount: 150, amountUnit: 'g', kcal: 80,  protein: 7,   category: '蛋白質' },
+  { id: 'shrimp',    name: '蝦仁',           unit: '1份', amount: 100, amountUnit: 'g',  kcal: 100, protein: 20,  category: '蛋白質' },
   // 飲品
-  { id: 'soymilk',   name: '無糖豆漿',       unit: '1杯', amount: 250, amountUnit: 'ml', kcal: 80,  category: '飲品' },
-  { id: 'milk',      name: '全脂鮮奶',       unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 150, category: '飲品' },
-  { id: 'coffee',    name: '黑咖啡',         unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 5,   category: '飲品' },
-  { id: 'bubbletea', name: '全糖珍珠奶茶',   unit: '1杯', amount: 500, amountUnit: 'ml', kcal: 500, category: '飲品' },
-  { id: 'blacktea',  name: '含糖紅茶',       unit: '1杯', amount: 500, amountUnit: 'ml', kcal: 160, category: '飲品' },
+  { id: 'soymilk',   name: '無糖豆漿',       unit: '1杯', amount: 250, amountUnit: 'ml', kcal: 80,  protein: 7,   category: '飲品' },
+  { id: 'milk',      name: '全脂鮮奶',       unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 150, protein: 8,   category: '飲品' },
+  { id: 'coffee',    name: '黑咖啡',         unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 5,   protein: 0,   category: '飲品' },
+  { id: 'tea',       name: '無糖茶',         unit: '1杯', amount: 500, amountUnit: 'ml', kcal: 0,   protein: 0,   category: '飲品' },
+  { id: 'milktea',   name: '無糖鮮奶茶',     unit: '1杯', amount: 500, amountUnit: 'ml', kcal: 100, protein: 5,   category: '飲品' },
   // 點心
-  { id: 'chips',     name: '洋芋片',         unit: '1小包', amount: 40, amountUnit: 'g', kcal: 220, category: '點心' },
-  { id: 'choco',     name: '巧克力',         unit: '2格', amount: 20,  amountUnit: 'g',  kcal: 110, category: '點心' },
-  { id: 'cake',      name: '蛋糕',           unit: '1片', amount: 80,  amountUnit: 'g',  kcal: 280, category: '點心' },
-  { id: 'cookie',    name: '餅乾',           unit: '3片', amount: 30,  amountUnit: 'g',  kcal: 150, category: '點心' },
-  { id: 'nuts',      name: '綜合堅果',       unit: '1把', amount: 25,  amountUnit: 'g',  kcal: 150, category: '點心' },
+  { id: 'walnut',    name: '核桃',           unit: '1把', amount: 25,  amountUnit: 'g',  kcal: 165, protein: 4,   category: '點心' },
 ];
 
-const CATEGORIES = ['主食', '蛋白質', '蔬菜', '水果', '飲品', '點心', '自訂'];
+const CATEGORIES = ['主食', '蛋白質', '飲品', '點心', '自訂'];
 const STORAGE_KEY = 'calorie-calc';
 const DEFAULT_TARGET = 700;
 
@@ -284,9 +273,9 @@ function allFoods() {
 }
 
 function specText(food) {
-  return food.amount
-    ? `${food.unit}（${food.amount}${food.amountUnit}） ${food.kcal} kcal`
-    : `${food.unit} ${food.kcal} kcal`;
+  const amountPart = food.amount ? `（${food.amount}${food.amountUnit}）` : '';
+  const proteinPart = food.protein != null ? `｜蛋白 ${food.protein}g` : '';
+  return `${food.unit}${amountPart} ${food.kcal} kcal${proteinPart}`;
 }
 
 function subtotalText(food, qty) {
@@ -294,7 +283,10 @@ function subtotalText(food, qty) {
   const amountPart = food.amount
     ? `（${Math.round(food.amount * qty)}${food.amountUnit}）`
     : '';
-  return `× ${qty} 份${amountPart} = ${kcal} kcal`;
+  const proteinPart = food.protein != null
+    ? `｜蛋白 ${Math.round(food.protein * qty * 10) / 10}g`
+    : '';
+  return `× ${qty} 份${amountPart} = ${kcal} kcal${proteinPart}`;
 }
 
 function renderFoods() {
@@ -390,14 +382,16 @@ function renderFoods() {
 function updateSummary() {
   const foods = allFoods();
   let total = 0;
+  let totalProtein = 0;
   let count = 0;
   for (const [id, qty] of Object.entries(state.selections)) {
     const food = foods.find(f => f.id === id);
-    if (food) { total += food.kcal * qty; count++; }
+    if (food) { total += food.kcal * qty; totalProtein += (food.protein || 0) * qty; count++; }
   }
   total = Math.round(total);
 
   document.getElementById('total-kcal').textContent = total;
+  document.getElementById('total-protein').textContent = Math.round(totalProtein * 10) / 10;
   document.getElementById('target-kcal').textContent = state.target;
 
   const receipt = document.getElementById('receipt');
@@ -462,16 +456,19 @@ document.getElementById('custom-form').addEventListener('submit', (e) => {
   const unitEl = document.getElementById('cf-unit');
   const gramsEl = document.getElementById('cf-grams');
   const kcalEl = document.getElementById('cf-kcal');
+  const proteinEl = document.getElementById('cf-protein');
   const errEl = document.getElementById('form-error');
 
   const name = nameEl.value.trim();
   const kcal = Number(kcalEl.value);
   const grams = gramsEl.value === '' ? null : Number(gramsEl.value);
+  const protein = proteinEl.value === '' ? null : Number(proteinEl.value);
 
   let error = '';
   if (!name) error = '請輸入食材名稱';
   else if (!(kcal > 0)) error = '大卡需為正數';
   else if (grams !== null && !(grams > 0)) error = '克數需為正數（或留空）';
+  else if (protein !== null && !(protein >= 0)) error = '蛋白質需為非負數（或留空）';
 
   if (error) {
     errEl.textContent = error;
@@ -487,10 +484,11 @@ document.getElementById('custom-form').addEventListener('submit', (e) => {
     amount: grams,
     amountUnit: 'g',
     kcal,
+    protein,
     category: '自訂',
   });
   saveStored();
-  nameEl.value = ''; unitEl.value = ''; gramsEl.value = ''; kcalEl.value = '';
+  nameEl.value = ''; unitEl.value = ''; gramsEl.value = ''; kcalEl.value = ''; proteinEl.value = '';
   nameEl.focus();
   renderFoods();
   updateSummary();
