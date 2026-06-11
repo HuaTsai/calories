@@ -242,7 +242,7 @@
 // 肉類、魚類、澱粉均為生重
 const BUILTIN_FOODS = [
   // 澱粉（生重）
-  { id: 'spaghetti', name: '義大利麵（乾）', unit: '1份', amount: 80,  amountUnit: 'g',  kcal: 295, protein: 10.5, fat: 1,    carbs: 60,  category: '澱粉' },
+  { id: 'spaghetti', name: '義大利麵（乾）', unit: '1份', amount: 80,  amountUnit: 'g',  kcal: 295, protein: 10.5, fat: 1,    carbs: 60,  step: 0.25, category: '澱粉' },
   { id: 'sweetpot',  name: '地瓜',           unit: '1條', amount: 110, amountUnit: 'g',  kcal: 120, protein: 1.5,  fat: 0.5,  carbs: 27.5, category: '澱粉' },
   { id: 'potato',    name: '馬鈴薯',         unit: '1顆', amount: 180, amountUnit: 'g',  kcal: 140, protein: 3.5,  fat: 0,    carbs: 31.5, category: '澱粉' },
   // 蛋白質（生重）
@@ -493,7 +493,7 @@ function changeQty(id, dir) {
   const food = allFoods().find(f => f.id === id);
   const step = (food && food.step) || 0.5;
   const next = Math.max(step, (state.selections[id] || 1) + dir * step);
-  state.selections[id] = Math.round(next * 10) / 10;
+  state.selections[id] = Math.round(next * 100) / 100;
   saveStored();
   renderFoods();
   updateSummary();
