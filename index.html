@@ -165,7 +165,7 @@
       <span class="receipt-label">本餐合計</span>
       <span class="receipt-nums">
         <span class="total" id="total-kcal">0</span>
-        <span class="of"> / <span id="target-kcal">700</span> kcal</span>
+        <span class="of"> / <span id="target-kcal">900</span> kcal</span>
       </span>
     </div>
     <div class="receipt-protein">蛋白質 <span id="total-protein">0</span> g</div>
@@ -231,6 +231,11 @@ const BUILTIN_FOODS = [
   { id: 'tilapia',   name: '鯛魚片',         unit: '1片', amount: 100, amountUnit: 'g',  kcal: 100, protein: 18,  category: '蛋白質' },
   { id: 'tofu',      name: '嫩豆腐',         unit: '半盒', amount: 150, amountUnit: 'g', kcal: 80,  protein: 7,   category: '蛋白質' },
   { id: 'shrimp',    name: '蝦仁',           unit: '1份', amount: 100, amountUnit: 'g',  kcal: 100, protein: 20,  category: '蛋白質' },
+  { id: 'steak',     name: '牛排',           unit: '1塊', amount: 200, amountUnit: 'g',  kcal: 480, protein: 52,  category: '蛋白質' },
+  { id: 'patty',     name: '漢堡排',         unit: '1塊', amount: 100, amountUnit: 'g',  kcal: 280, protein: 17,  category: '蛋白質' },
+  // 油品
+  { id: 'oliveoil',  name: '橄欖油',         unit: '1匙', amount: 15,  amountUnit: 'ml', kcal: 120, protein: 0,   category: '油品' },
+  { id: 'butter',    name: '無鹽奶油',       unit: '1小塊', amount: 10, amountUnit: 'g', kcal: 75,  protein: 0,   category: '油品' },
   // 飲品
   { id: 'soymilk',   name: '無糖豆漿',       unit: '1杯', amount: 250, amountUnit: 'ml', kcal: 80,  protein: 7,   category: '飲品' },
   { id: 'milk',      name: '全脂鮮奶',       unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 150, protein: 8,   category: '飲品' },
@@ -241,9 +246,9 @@ const BUILTIN_FOODS = [
   { id: 'walnut',    name: '核桃',           unit: '1把', amount: 25,  amountUnit: 'g',  kcal: 165, protein: 4,   category: '點心' },
 ];
 
-const CATEGORIES = ['主食', '蛋白質', '飲品', '點心', '自訂'];
+const CATEGORIES = ['主食', '蛋白質', '油品', '飲品', '點心', '自訂'];
 const STORAGE_KEY = 'calorie-calc';
-const DEFAULT_TARGET = 700;
+const DEFAULT_TARGET = 900;
 
 let state = {
   target: DEFAULT_TARGET,
