@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>這餐熱量計算機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #21372b;
+    --ink-soft: #5d6f64;
+    --paper: #f3f5f0;
+    --card: #ffffff;
+    --line: #dde3da;
+    --green: #2e6b3f;
+    --green-deep: #1f4a2c;
+    --tomato: #d7402b;
+    --amber: #e09a1f;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 80px; }
+
+  header { padding: 28px 4px 16px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 1px; }
+  h1 small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); letter-spacing: 3px; margin-top: 2px; }
+
+  .target-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .target-row label { font-size: 14px; font-weight: 700; }
+  .target-row input {
+    width: 96px; padding: 8px 10px; font: 700 16px var(--mono);
+    color: var(--ink); border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--card); text-align: right;
+  }
+  .target-row input:focus { outline: 3px solid var(--amber); outline-offset: 1px; }
+  .target-row .unit { font-size: 14px; color: var(--ink-soft); }
+
+  /* 收據式總計列 */
+  .receipt {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--card);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    padding: 12px 16px 14px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 0 rgba(33, 55, 43, .12);
+  }
+  .receipt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .receipt-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--ink-soft); }
+  .receipt-nums { font: 700 22px var(--mono); white-space: nowrap; }
+  .receipt-nums .total { font-size: 28px; color: var(--green-deep); }
+  .receipt-nums .of { color: var(--ink-soft); font-size: 15px; font-weight: 500; }
+  .receipt.over .receipt-nums .total { color: var(--tomato); }
+  .bar { margin-top: 10px; height: 12px; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--paper); }
+  .bar-fill { height: 100%; width: 0; background: var(--green); transition: width .25s ease; }
+  .receipt.over .bar-fill { background: var(--tomato); }
+  .receipt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border-top: 1.5px dashed var(--line); padding-top: 8px; }
+  .receipt-foot .hint { font-size: 12px; color: var(--ink-soft); }
+  .receipt.over .receipt-foot .hint { color: var(--tomato); font-weight: 700; }
+  .clear-btn {
+    font: 700 13px "Noto Sans TC", sans-serif; color: var(--ink);
+    background: none; border: 1.5px solid var(--ink); border-radius: 8px;
+    padding: 4px 12px; cursor: pointer;
+  }
+  .clear-btn:hover { background: var(--ink); color: var(--card); }
+  .clear-btn:focus-visible, .stepper button:focus-visible, .del-btn:focus-visible, .add-btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
+
+  /* 分類與食材列 */
+  .category { margin-bottom: 22px; }
+  .category h2 {
+    margin: 0 0 8px; font-size: 14px; font-weight: 900; letter-spacing: 4px;
+    color: var(--green-deep); display: flex; align-items: center; gap: 10px;
+  }
+  .category h2::after { content: ""; flex: 1; border-top: 1.5px dashed var(--line); }
+  .food-list { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .food { border-bottom: 1.5px solid var(--line); }
+  .food:last-child { border-bottom: none; }
+  .food-main {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; cursor: pointer; user-select: none;
+  }
+  .food-main input[type="checkbox"] {
+    width: 20px; height: 20px; flex: none; accent-color: var(--green); cursor: pointer;
+  }
+  .food-name { font-weight: 500; flex: 1; min-width: 0; }
+  .food-spec { font: 500 12px var(--mono); color: var(--ink-soft); white-space: nowrap; }
+  .food.checked { background: #eef4ec; }
+  .food.checked .food-name { font-weight: 700; }
+
+  .food-detail {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 0 14px 10px 46px;
+  }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper button {
+    width: 30px; height: 30px; border: 1.5px solid var(--ink); border-radius: 8px;
+    background: var(--card); font: 700 16px var(--mono); color: var(--ink);
+    cursor: pointer; line-height: 1;
+  }
+  .stepper button:hover { background: var(--ink); color: var(--card); }
+  .stepper .qty { font: 700 14px var(--mono); min-width: 52px; text-align: center; }
+  .subtotal { font: 700 13px var(--mono); color: var(--green-deep); text-align: right; white-space: nowrap; }
+
+  .del-btn {
+    flex: none; border: none; background: none; color: var(--ink-soft);
+    font-size: 16px; cursor: pointer; padding: 2px 6px; border-radius: 6px;
+  }
+  .del-btn:hover { color: var(--tomato); background: #fbe9e6; }
+
+  /* 自訂食材表單 */
+  .custom-form {
+    background: var(--card); border: 1.5px dashed var(--ink); border-radius: 12px;
+    padding: 14px; margin-top: 8px;
+  }
+  .custom-form .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .custom-form .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 80px; }
+  .custom-form .field.wide { flex: 2; min-width: 130px; }
+  .custom-form label { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+  .custom-form input {
+    padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px;
+    font: 500 14px "Noto Sans TC", sans-serif; width: 100%;
+  }
+  .custom-form input:focus { outline: 2px solid var(--amber); border-color: var(--ink); }
+  .add-btn {
+    margin-top: 10px; width: 100%; padding: 10px;
+    font: 900 15px "Noto Sans TC", sans-serif; letter-spacing: 4px;
+    color: var(--card); background: var(--green); border: none; border-radius: 8px; cursor: pointer;
+  }
+  .add-btn:hover { background: var(--green-deep); }
+  .form-error { color: var(--tomato); font-size: 13px; font-weight: 700; margin: 8px 0 0; display: none; }
+  .form-error.show { display: block; }
+
+  footer { margin-top: 28px; text-align: center; font-size: 12px; color: var(--ink-soft); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar-fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>這餐熱量計算機<small>MEAL CALORIE COUNTER</small></h1>
+    <div class="target-row">
+      <label for="target-input">目標大卡</label>
+      <input id="target-input" type="number" min="0" step="50" inputmode="numeric">
+      <span class="unit">kcal／餐</span>
+    </div>
+  </header>
+
+  <div class="receipt" id="receipt">
+    <div class="receipt-top">
+      <span class="receipt-label">本餐合計</span>
+      <span class="receipt-nums">
+        <span class="total" id="total-kcal">0</span>
+        <span class="of"> / <span id="target-kcal">700</span> kcal</span>
+      </span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+    <div class="receipt-foot">
+      <span class="hint" id="receipt-hint">尚未選擇食材</span>
+      <button class="clear-btn" id="clear-btn" type="button">清除本餐</button>
+    </div>
+  </div>
+
+  <main id="food-groups"></main>
+
+  <section class="category">
+    <h2>新增自訂食材</h2>
+    <form class="custom-form" id="custom-form">
+      <div class="row">
+        <div class="field wide">
+          <label for="cf-name">名稱</label>
+          <input id="cf-name" type="text" placeholder="例：滷雞腿便當">
+        </div>
+        <div class="field">
+          <label for="cf-unit">單位</label>
+          <input id="cf-unit" type="text" placeholder="1份">
+        </div>
+        <div class="field">
+          <label for="cf-grams">克數（選填）</label>
+          <input id="cf-grams" type="number" min="0" placeholder="100" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="cf-kcal">大卡</label>
+          <input id="cf-kcal" type="number" min="0" placeholder="280" inputmode="numeric">
+        </div>
+      </div>
+      <p class="form-error" id="form-error"></p>
+      <button class="add-btn" type="submit">加入食材</button>
+    </form>
+  </section>
+
+  <footer>熱量為常見估算值，實際依品牌與烹調方式而異。</footer>
+</div>
+
+<script>
+const BUILTIN_FOODS = [
+  // 主食
+  { id: 'rice',      name: '白飯',           unit: '1碗', amount: 200, amountUnit: 'g',  kcal: 280, category: '主食' },
+  { id: 'brownrice', name: '糙米飯',         unit: '1碗', amount: 200, amountUnit: 'g',  kcal: 250, category: '主食' },
+  { id: 'toast',     name: '白吐司',         unit: '1片', amount: 30,  amountUnit: 'g',  kcal: 80,  category: '主食' },
+  { id: 'mantou',    name: '饅頭',           unit: '1顆', amount: 100, amountUnit: 'g',  kcal: 230, category: '主食' },
+  { id: 'noodle',    name: '麵條（熟）',     unit: '1碗', amount: 200, amountUnit: 'g',  kcal: 220, category: '主食' },
+  { id: 'sweetpot',  name: '地瓜',           unit: '1條', amount: 110, amountUnit: 'g',  kcal: 130, category: '主食' },
+  { id: 'oats',      name: '燕麥片',         unit: '3匙', amount: 30,  amountUnit: 'g',  kcal: 115, category: '主食' },
+  { id: 'dumpling',  name: '水餃',           unit: '5顆', amount: 120, amountUnit: 'g',  kcal: 230, category: '主食' },
+  // 蛋白質
+  { id: 'chickbr',   name: '雞胸肉（熟）',   unit: '1份', amount: 100, amountUnit: 'g',  kcal: 165, category: '蛋白質' },
+  { id: 'chickleg',  name: '雞腿（帶皮）',   unit: '1隻', amount: 100, amountUnit: 'g',  kcal: 210, category: '蛋白質' },
+  { id: 'friedchk',  name: '炸雞排',         unit: '1片', amount: 200, amountUnit: 'g',  kcal: 550, category: '蛋白質' },
+  { id: 'egg',       name: '水煮蛋',         unit: '1顆', amount: 55,  amountUnit: 'g',  kcal: 75,  category: '蛋白質' },
+  { id: 'pork',      name: '豬里肌',         unit: '1份', amount: 100, amountUnit: 'g',  kcal: 200, category: '蛋白質' },
+  { id: 'beef',      name: '牛肉（瘦）',     unit: '1份', amount: 100, amountUnit: 'g',  kcal: 250, category: '蛋白質' },
+  { id: 'salmon',    name: '鮭魚',           unit: '1片', amount: 100, amountUnit: 'g',  kcal: 210, category: '蛋白質' },
+  { id: 'tilapia',   name: '鯛魚片',         unit: '1片', amount: 100, amountUnit: 'g',  kcal: 100, category: '蛋白質' },
+  { id: 'tofu',      name: '嫩豆腐',         unit: '半盒', amount: 150, amountUnit: 'g', kcal: 80,  category: '蛋白質' },
+  { id: 'shrimp',    name: '蝦仁',           unit: '1份', amount: 100, amountUnit: 'g',  kcal: 100, category: '蛋白質' },
+  // 蔬菜
+  { id: 'greens',    name: '燙青菜',         unit: '1碟', amount: 100, amountUnit: 'g',  kcal: 25,  category: '蔬菜' },
+  { id: 'cabbage',   name: '炒高麗菜',       unit: '1碟', amount: 100, amountUnit: 'g',  kcal: 60,  category: '蔬菜' },
+  { id: 'broccoli',  name: '花椰菜',         unit: '1碟', amount: 100, amountUnit: 'g',  kcal: 30,  category: '蔬菜' },
+  { id: 'tomato',    name: '番茄',           unit: '1顆', amount: 150, amountUnit: 'g',  kcal: 25,  category: '蔬菜' },
+  { id: 'salad',     name: '生菜沙拉（無醬）', unit: '1碗', amount: 100, amountUnit: 'g', kcal: 20, category: '蔬菜' },
+  // 水果
+  { id: 'banana',    name: '香蕉',           unit: '1根', amount: 100, amountUnit: 'g',  kcal: 90,  category: '水果' },
+  { id: 'apple',     name: '蘋果',           unit: '1顆', amount: 130, amountUnit: 'g',  kcal: 70,  category: '水果' },
+  { id: 'guava',     name: '芭樂',           unit: '半顆', amount: 160, amountUnit: 'g', kcal: 60,  category: '水果' },
+  { id: 'kiwi',      name: '奇異果',         unit: '1顆', amount: 80,  amountUnit: 'g',  kcal: 45,  category: '水果' },
+  { id: 'grape',     name: '葡萄',           unit: '10顆', amount: 80, amountUnit: 'g',  kcal: 55,  category: '水果' },
+  // 飲品
+  { id: 'soymilk',   name: '無糖豆漿',       unit: '1杯', amount: 250, amountUnit: 'ml', kcal: 80,  category: '飲品' },
+  { id: 'milk',      name: '全脂鮮奶',       unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 150, category: '飲品' },
+  { id: 'coffee',    name: '黑咖啡',         unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 5,   category: '飲品' },
+  { id: 'bubbletea', name: '全糖珍珠奶茶',   unit: '1杯', amount: 500, amountUnit: 'ml', kcal: 500, category: '飲品' },
+  { id: 'blacktea',  name: '含糖紅茶',       unit: '1杯', amount: 500, amountUnit: 'ml', kcal: 160, category: '飲品' },
+  // 點心
+  { id: 'chips',     name: '洋芋片',         unit: '1小包', amount: 40, amountUnit: 'g', kcal: 220, category: '點心' },
+  { id: 'choco',     name: '巧克力',         unit: '2格', amount: 20,  amountUnit: 'g',  kcal: 110, category: '點心' },
+  { id: 'cake',      name: '蛋糕',           unit: '1片', amount: 80,  amountUnit: 'g',  kcal: 280, category: '點心' },
+  { id: 'cookie',    name: '餅乾',           unit: '3片', amount: 30,  amountUnit: 'g',  kcal: 150, category: '點心' },
+  { id: 'nuts',      name: '綜合堅果',       unit: '1把', amount: 25,  amountUnit: 'g',  kcal: 150, category: '點心' },
+];
+
+const CATEGORIES = ['主食', '蛋白質', '蔬菜', '水果', '飲品', '點心', '自訂'];
+const STORAGE_KEY = 'calorie-calc';
+const DEFAULT_TARGET = 700;
+
+let state = {
+  target: DEFAULT_TARGET,
+  customFoods: [],   // { id, name, unit, amount|null, amountUnit, kcal, category: '自訂' }
+  selections: {},    // id -> 份數（不持久化）
+};
+
+function loadStored() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (raw && typeof raw === 'object') {
+      if (typeof raw.target === 'number' && raw.target > 0) state.target = raw.target;
+      if (Array.isArray(raw.customFoods)) state.customFoods = raw.customFoods;
+    }
+  } catch (e) { /* 壞資料回退預設 */ }
+}
+
+function saveStored() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    target: state.target,
+    customFoods: state.customFoods,
+  }));
+}
+
+function allFoods() {
+  return BUILTIN_FOODS.concat(state.customFoods);
+}
+
+function specText(food) {
+  return food.amount
+    ? `${food.unit}（${food.amount}${food.amountUnit}） ${food.kcal} kcal`
+    : `${food.unit} ${food.kcal} kcal`;
+}
+
+function subtotalText(food, qty) {
+  const kcal = Math.round(food.kcal * qty);
+  const amountPart = food.amount
+    ? `（${Math.round(food.amount * qty)}${food.amountUnit}）`
+    : '';
+  return `× ${qty} 份${amountPart} = ${kcal} kcal`;
+}
+
+function renderFoods() {
+  const root = document.getElementById('food-groups');
+  root.innerHTML = '';
+  const foods = allFoods();
+
+  for (const cat of CATEGORIES) {
+    const items = foods.filter(f => f.category === cat);
+    if (items.length === 0) continue;
+
+    const section = document.createElement('section');
+    section.className = 'category';
+    const h2 = document.createElement('h2');
+    h2.textContent = cat;
+    section.appendChild(h2);
+
+    const list = document.createElement('div');
+    list.className = 'food-list';
+
+    for (const food of items) {
+      const qty = state.selections[food.id];
+      const checked = qty !== undefined;
+
+      const row = document.createElement('div');
+      row.className = 'food' + (checked ? ' checked' : '');
+
+      const main = document.createElement('label');
+      main.className = 'food-main';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = checked;
+      cb.addEventListener('change', () => toggleFood(food.id, cb.checked));
+      main.appendChild(cb);
+
+      const name = document.createElement('span');
+      name.className = 'food-name';
+      name.textContent = food.name;
+      main.appendChild(name);
+
+      const spec = document.createElement('span');
+      spec.className = 'food-spec';
+      spec.textContent = specText(food);
+      main.appendChild(spec);
+
+      if (food.category === '自訂') {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'del-btn';
+        del.textContent = '✕';
+        del.setAttribute('aria-label', `刪除 ${food.name}`);
+        del.addEventListener('click', (e) => { e.preventDefault(); deleteCustomFood(food.id); });
+        main.appendChild(del);
+      }
+      row.appendChild(main);
+
+      if (checked) {
+        const detail = document.createElement('div');
+        detail.className = 'food-detail';
+
+        const stepper = document.createElement('div');
+        stepper.className = 'stepper';
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.textContent = '−';
+        minus.setAttribute('aria-label', `減少 ${food.name} 份數`);
+        minus.addEventListener('click', () => changeQty(food.id, -0.5));
+        const qtyEl = document.createElement('span');
+        qtyEl.className = 'qty';
+        qtyEl.textContent = `${qty} 份`;
+        const plus = document.createElement('button');
+        plus.type = 'button';
+        plus.textContent = '＋';
+        plus.setAttribute('aria-label', `增加 ${food.name} 份數`);
+        plus.addEventListener('click', () => changeQty(food.id, 0.5));
+        stepper.append(minus, qtyEl, plus);
+
+        const sub = document.createElement('span');
+        sub.className = 'subtotal';
+        sub.textContent = subtotalText(food, qty);
+
+        detail.append(stepper, sub);
+        row.appendChild(detail);
+      }
+      list.appendChild(row);
+    }
+    section.appendChild(list);
+    root.appendChild(section);
+  }
+}
+
+function updateSummary() {
+  const foods = allFoods();
+  let total = 0;
+  let count = 0;
+  for (const [id, qty] of Object.entries(state.selections)) {
+    const food = foods.find(f => f.id === id);
+    if (food) { total += food.kcal * qty; count++; }
+  }
+  total = Math.round(total);
+
+  document.getElementById('total-kcal').textContent = total;
+  document.getElementById('target-kcal').textContent = state.target;
+
+  const receipt = document.getElementById('receipt');
+  const over = state.target > 0 && total > state.target;
+  receipt.classList.toggle('over', over);
+
+  const pct = state.target > 0 ? Math.min(total / state.target * 100, 100) : 0;
+  document.getElementById('bar-fill').style.width = pct + '%';
+
+  const hint = document.getElementById('receipt-hint');
+  if (count === 0) {
+    hint.textContent = '尚未選擇食材';
+  } else if (over) {
+    hint.textContent = `已選 ${count} 項，超出目標 ${total - state.target} kcal`;
+  } else {
+    hint.textContent = `已選 ${count} 項，還可攝取 ${state.target - total} kcal`;
+  }
+}
+
+function toggleFood(id, on) {
+  if (on) state.selections[id] = 1;
+  else delete state.selections[id];
+  renderFoods();
+  updateSummary();
+}
+
+function changeQty(id, delta) {
+  const next = Math.max(0.5, (state.selections[id] || 1) + delta);
+  state.selections[id] = next;
+  renderFoods();
+  updateSummary();
+}
+
+function deleteCustomFood(id) {
+  state.customFoods = state.customFoods.filter(f => f.id !== id);
+  delete state.selections[id];
+  saveStored();
+  renderFoods();
+  updateSummary();
+}
+
+// 目標大卡
+const targetInput = document.getElementById('target-input');
+targetInput.addEventListener('input', () => {
+  const v = Number(targetInput.value);
+  state.target = v > 0 ? v : 0;
+  saveStored();
+  updateSummary();
+});
+
+// 清除本餐
+document.getElementById('clear-btn').addEventListener('click', () => {
+  state.selections = {};
+  renderFoods();
+  updateSummary();
+});
+
+// 自訂食材表單
+document.getElementById('custom-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nameEl = document.getElementById('cf-name');
+  const unitEl = document.getElementById('cf-unit');
+  const gramsEl = document.getElementById('cf-grams');
+  const kcalEl = document.getElementById('cf-kcal');
+  const errEl = document.getElementById('form-error');
+
+  const name = nameEl.value.trim();
+  const kcal = Number(kcalEl.value);
+  const grams = gramsEl.value === '' ? null : Number(gramsEl.value);
+
+  let error = '';
+  if (!name) error = '請輸入食材名稱';
+  else if (!(kcal > 0)) error = '大卡需為正數';
+  else if (grams !== null && !(grams > 0)) error = '克數需為正數（或留空）';
+
+  if (error) {
+    errEl.textContent = error;
+    errEl.classList.add('show');
+    return;
+  }
+  errEl.classList.remove('show');
+
+  state.customFoods.push({
+    id: 'custom-' + Date.now(),
+    name,
+    unit: unitEl.value.trim() || '1份',
+    amount: grams,
+    amountUnit: 'g',
+    kcal,
+    category: '自訂',
+  });
+  saveStored();
+  nameEl.value = ''; unitEl.value = ''; gramsEl.value = ''; kcalEl.value = '';
+  nameEl.focus();
+  renderFoods();
+  updateSummary();
+});
+
+// 初始化
+loadStored();
+targetInput.value = state.target || DEFAULT_TARGET;
+if (!state.target) state.target = DEFAULT_TARGET;
+renderFoods();
+updateSummary();
+</script>
+</body>
+</html>
