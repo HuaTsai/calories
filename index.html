@@ -72,6 +72,16 @@
   .receipt.protein-met .bar-fill.protein-fill { background: var(--green); }
   .receipt-macros { text-align: right; font: 500 13px var(--mono); color: var(--ink-soft); margin-top: 8px; }
   .receipt-macros span { font-weight: 700; color: var(--ink); }
+  .fat-row { margin-top: 10px; }
+  .fat-nums .ftotal { font-size: 20px; color: var(--green-deep); }
+  .bar-fill.fat-fill { background: var(--green); }
+  .receipt.over .bar-fill.fat-fill { background: var(--green); }
+  .receipt.fat-over .fat-nums .ftotal { color: var(--tomato); }
+  .receipt.fat-over .bar-fill.fat-fill { background: var(--tomato); }
+  .exercise-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; font-size: 14px; flex-wrap: wrap; }
+  .exercise-label { font-weight: 700; }
+  .exercise-row label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .exercise-row input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; cursor: pointer; }
   .receipt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border-top: 1.5px dashed var(--line); padding-top: 8px; }
   .receipt-foot .hint { font-size: 12px; color: var(--ink-soft); }
   .receipt.over .receipt-foot .hint { color: var(--tomato); font-weight: 700; }
@@ -161,12 +171,18 @@
   <header>
     <h1>今日熱量計算機<small>DAILY CALORIE COUNTER</small></h1>
     <div class="target-row">
-      <label for="target-input">目標大卡</label>
+      <label for="target-input">基礎目標大卡</label>
       <input id="target-input" type="number" min="0" step="50" inputmode="numeric">
       <span class="unit">kcal</span>
       <label for="protein-target-input">蛋白質目標</label>
       <input id="protein-target-input" type="number" min="0" step="5" inputmode="numeric">
       <span class="unit">g</span>
+    </div>
+    <div class="exercise-row" role="radiogroup" aria-label="今日運動">
+      <span class="exercise-label">今日運動</span>
+      <label><input type="radio" name="exercise" value="none" checked>無</label>
+      <label><input type="radio" name="exercise" value="walk">快走 +100</label>
+      <label><input type="radio" name="exercise" value="gym">重訓 +200</label>
     </div>
   </header>
 
@@ -187,7 +203,15 @@
       </span>
     </div>
     <div class="bar"><div class="bar-fill protein-fill" id="protein-fill"></div></div>
-    <div class="receipt-macros">脂肪 <span id="total-fat">0</span> g　·　碳水化合物 <span id="total-carbs">0</span> g</div>
+    <div class="receipt-top fat-row">
+      <span class="receipt-label">脂肪（30%）</span>
+      <span class="receipt-nums fat-nums">
+        <span class="ftotal" id="total-fat">0</span>
+        <span class="of"> / <span id="target-fat">70</span> g</span>
+      </span>
+    </div>
+    <div class="bar"><div class="bar-fill fat-fill" id="fat-fill"></div></div>
+    <div class="receipt-macros">碳水化合物 <span id="total-carbs">0</span> g（<span id="total-carbs-kcal">0</span> kcal）</div>
     <div class="receipt-foot">
       <span class="hint" id="receipt-hint">尚未選擇食材</span>
       <button class="clear-btn" id="clear-btn" type="button">開始新的一天</button>
@@ -280,12 +304,20 @@ const STORAGE_KEY = 'calorie-calc';
 const DEFAULT_TARGET = 2100;
 const DEFAULT_PROTEIN_TARGET = 140;
 
+const EXERCISE_BONUS = { none: 0, walk: 100, gym: 200 };
+const FAT_TARGET_RATIO = 0.3; // 脂肪熱量佔一日目標的比例
+
 let state = {
   target: DEFAULT_TARGET,
   proteinTarget: DEFAULT_PROTEIN_TARGET,
+  exercise: 'none',  // 今日運動（持久化，開始新的一天時重置）
   customFoods: [],   // { id, name, unit, amount|null, amountUnit, kcal, protein|null, category: '自訂' }
   selections: {},    // id -> 份數（今日累積，持久化）
 };
+
+function effectiveTarget() {
+  return state.target + (EXERCISE_BONUS[state.exercise] || 0);
+}
 
 function loadStored() {
   try {
@@ -293,6 +325,7 @@ function loadStored() {
     if (raw && typeof raw === 'object') {
       if (typeof raw.target === 'number' && raw.target > 0) state.target = raw.target;
       if (typeof raw.proteinTarget === 'number' && raw.proteinTarget > 0) state.proteinTarget = raw.proteinTarget;
+      if (raw.exercise in EXERCISE_BONUS) state.exercise = raw.exercise;
       if (Array.isArray(raw.customFoods)) state.customFoods = raw.customFoods;
       if (raw.selections && typeof raw.selections === 'object') {
         for (const [id, qty] of Object.entries(raw.selections)) {
@@ -307,6 +340,7 @@ function saveStored() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     target: state.target,
     proteinTarget: state.proteinTarget,
+    exercise: state.exercise,
     customFoods: state.customFoods,
     selections: state.selections,
   }));
@@ -449,31 +483,40 @@ function updateSummary() {
   total = Math.round(total);
 
   totalProtein = Math.round(totalProtein * 10) / 10;
+  totalFat = Math.round(totalFat * 10) / 10;
+  const target = effectiveTarget();
+  const fatTarget = Math.round(target * FAT_TARGET_RATIO / 9);
   document.getElementById('total-kcal').textContent = total;
   document.getElementById('total-protein').textContent = totalProtein;
-  document.getElementById('total-fat').textContent = Math.round(totalFat * 10) / 10;
+  document.getElementById('total-fat').textContent = totalFat;
   document.getElementById('total-carbs').textContent = Math.round(totalCarbs * 10) / 10;
-  document.getElementById('target-kcal').textContent = state.target;
+  document.getElementById('total-carbs-kcal').textContent = Math.round(totalCarbs * 4);
+  document.getElementById('target-kcal').textContent = target;
   document.getElementById('target-protein').textContent = state.proteinTarget;
+  document.getElementById('target-fat').textContent = fatTarget;
 
   const receipt = document.getElementById('receipt');
-  const over = state.target > 0 && total > state.target;
+  const over = target > 0 && total > target;
   const proteinMet = state.proteinTarget > 0 && totalProtein >= state.proteinTarget;
+  const fatOver = fatTarget > 0 && totalFat > fatTarget;
   receipt.classList.toggle('over', over);
   receipt.classList.toggle('protein-met', proteinMet);
+  receipt.classList.toggle('fat-over', fatOver);
 
-  const pct = state.target > 0 ? Math.min(total / state.target * 100, 100) : 0;
+  const pct = target > 0 ? Math.min(total / target * 100, 100) : 0;
   document.getElementById('bar-fill').style.width = pct + '%';
   const ppct = state.proteinTarget > 0 ? Math.min(totalProtein / state.proteinTarget * 100, 100) : 0;
   document.getElementById('protein-fill').style.width = ppct + '%';
+  const fpct = fatTarget > 0 ? Math.min(totalFat / fatTarget * 100, 100) : 0;
+  document.getElementById('fat-fill').style.width = fpct + '%';
 
   const hint = document.getElementById('receipt-hint');
   if (count === 0) {
     hint.textContent = '尚未選擇食材';
   } else {
     const kcalPart = over
-      ? `超出目標 ${total - state.target} kcal`
-      : `還可攝取 ${state.target - total} kcal`;
+      ? `超出目標 ${total - target} kcal`
+      : `還可攝取 ${target - total} kcal`;
     const proteinPart = proteinMet
       ? '蛋白質達標 ✓'
       : `蛋白質還差 ${Math.round((state.proteinTarget - totalProtein) * 10) / 10} g`;
@@ -525,10 +568,21 @@ proteinTargetInput.addEventListener('input', () => {
   updateSummary();
 });
 
+// 今日運動
+document.querySelectorAll('input[name="exercise"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    state.exercise = radio.value;
+    saveStored();
+    updateSummary();
+  });
+});
+
 // 開始新的一天
 document.getElementById('clear-btn').addEventListener('click', () => {
   if (Object.keys(state.selections).length > 0 && !confirm('清空今日記錄，開始新的一天？')) return;
   state.selections = {};
+  state.exercise = 'none';
+  document.querySelector('input[name="exercise"][value="none"]').checked = true;
   saveStored();
   renderFoods();
   updateSummary();
@@ -591,6 +645,7 @@ if (!state.target) state.target = DEFAULT_TARGET;
 if (!state.proteinTarget) state.proteinTarget = DEFAULT_PROTEIN_TARGET;
 targetInput.value = state.target;
 proteinTargetInput.value = state.proteinTarget;
+document.querySelector(`input[name="exercise"][value="${state.exercise}"]`).checked = true;
 renderFoods();
 updateSummary();
 </script>
