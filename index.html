@@ -35,11 +35,10 @@
   h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 1px; }
   h1 small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); letter-spacing: 3px; margin-top: 2px; }
 
-  .target-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-  .target-row label { min-width: 96px; }
+  .target-row { display: flex; align-items: center; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
   .target-row label { font-size: 14px; font-weight: 700; }
   .target-row input {
-    width: 96px; padding: 8px 10px; font: 700 16px var(--mono);
+    width: 70px; padding: 8px 6px; font: 700 16px var(--mono);
     color: var(--ink); border: 2px solid var(--ink); border-radius: 8px;
     background: var(--card); text-align: right;
   }
@@ -173,11 +172,9 @@
   <header>
     <h1>今日熱量計算機<small>DAILY CALORIE COUNTER</small></h1>
     <div class="target-row">
-      <label for="target-input">基礎目標大卡</label>
+      <label for="target-input">總熱量目標</label>
       <input id="target-input" type="number" min="0" step="50" inputmode="numeric">
       <span class="unit">kcal</span>
-    </div>
-    <div class="target-row">
       <label for="protein-target-input">蛋白質目標</label>
       <input id="protein-target-input" type="number" min="0" step="5" inputmode="numeric">
       <span class="unit">g</span>
