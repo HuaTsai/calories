@@ -248,8 +248,8 @@ const BUILTIN_FOODS = [
   // 蛋白質（生重）
   { id: 'chickbr',   name: '雞胸肉（去皮）', unit: '1份', amount: 100, amountUnit: 'g',  kcal: 110, protein: 22.5, fat: 2,    carbs: 0,   category: '蛋白質' },
   { id: 'chickleg',  name: '雞腿（帶皮）',   unit: '1隻', amount: 100, amountUnit: 'g',  kcal: 190, protein: 16.5, fat: 14,   carbs: 0,   category: '蛋白質' },
-  { id: 'egg',       name: '水煮蛋',         unit: '1顆', amount: 55,  amountUnit: 'g',  kcal: 80,  protein: 7,    fat: 6,    carbs: 0.5, category: '蛋白質' },
-  { id: 'friedegg',  name: '煎蛋',           unit: '1顆', amount: 60,  amountUnit: 'g',  kcal: 100, protein: 7,    fat: 8,    carbs: 0.5, category: '蛋白質' },
+  { id: 'egg',       name: '水煮蛋',         unit: '1顆', amount: 55,  amountUnit: 'g',  kcal: 80,  protein: 7,    fat: 6,    carbs: 0.5, step: 1, category: '蛋白質' },
+  { id: 'friedegg',  name: '煎蛋',           unit: '1顆', amount: 60,  amountUnit: 'g',  kcal: 100, protein: 7,    fat: 8,    carbs: 0.5, step: 1, category: '蛋白質' },
   { id: 'scregg',    name: '炒蛋',           unit: '1份', amount: 100, amountUnit: 'g',  kcal: 150, protein: 10,   fat: 11,   carbs: 1.5, category: '蛋白質' },
   { id: 'pork',      name: '豬里肌',         unit: '1份', amount: 100, amountUnit: 'g',  kcal: 180, protein: 20,   fat: 11,   carbs: 0,   category: '蛋白質' },
   { id: 'beef',      name: '牛肉（瘦）',     unit: '1份', amount: 100, amountUnit: 'g',  kcal: 120, protein: 22,   fat: 3,    carbs: 0,   category: '蛋白質' },
@@ -259,7 +259,7 @@ const BUILTIN_FOODS = [
   { id: 'shrimp',    name: '蝦仁',           unit: '1份', amount: 100, amountUnit: 'g',  kcal: 95,  protein: 21,   fat: 1,    carbs: 0.5, category: '蛋白質' },
   { id: 'steak',     name: '牛排（沙朗）',   unit: '1塊', amount: 200, amountUnit: 'g',  kcal: 400, protein: 39,   fat: 27,   carbs: 0,   category: '蛋白質' },
   { id: 'patty',     name: '漢堡排',         unit: '1塊', amount: 100, amountUnit: 'g',  kcal: 255, protein: 17,   fat: 20,   carbs: 0,   category: '蛋白質' },
-  { id: 'teaegg',    name: '超商茶葉蛋',     unit: '1顆', amount: 60,  amountUnit: 'g',  kcal: 75,  protein: 7,    fat: 5,    carbs: 2,   category: '蛋白質' },
+  { id: 'teaegg',    name: '超商茶葉蛋',     unit: '1顆', amount: 60,  amountUnit: 'g',  kcal: 75,  protein: 7,    fat: 5,    carbs: 2,   step: 1, category: '蛋白質' },
   // 脂肪
   { id: 'oliveoil',  name: '橄欖油',         unit: '1匙', amount: 15,  amountUnit: 'ml', kcal: 125, protein: 0,    fat: 13.5, carbs: 0,   category: '脂肪' },
   { id: 'butter',    name: '無鹽奶油',       unit: '1小塊', amount: 10, amountUnit: 'g', kcal: 70,  protein: 0,    fat: 8,    carbs: 0,   category: '脂肪' },
@@ -404,7 +404,7 @@ function renderFoods() {
         minus.type = 'button';
         minus.textContent = '−';
         minus.setAttribute('aria-label', `減少 ${food.name} 份數`);
-        minus.addEventListener('click', () => changeQty(food.id, -0.5));
+        minus.addEventListener('click', () => changeQty(food.id, -1));
         const qtyEl = document.createElement('span');
         qtyEl.className = 'qty';
         qtyEl.textContent = `${qty} 份`;
@@ -412,7 +412,7 @@ function renderFoods() {
         plus.type = 'button';
         plus.textContent = '＋';
         plus.setAttribute('aria-label', `增加 ${food.name} 份數`);
-        plus.addEventListener('click', () => changeQty(food.id, 0.5));
+        plus.addEventListener('click', () => changeQty(food.id, 1));
         stepper.append(minus, qtyEl, plus);
 
         const sub = document.createElement('span');
@@ -489,9 +489,11 @@ function toggleFood(id, on) {
   updateSummary();
 }
 
-function changeQty(id, delta) {
-  const next = Math.max(0.5, (state.selections[id] || 1) + delta);
-  state.selections[id] = next;
+function changeQty(id, dir) {
+  const food = allFoods().find(f => f.id === id);
+  const step = (food && food.step) || 0.5;
+  const next = Math.max(step, (state.selections[id] || 1) + dir * step);
+  state.selections[id] = Math.round(next * 10) / 10;
   saveStored();
   renderFoods();
   updateSummary();
