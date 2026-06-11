@@ -259,19 +259,23 @@ const BUILTIN_FOODS = [
   { id: 'shrimp',    name: '蝦仁',           unit: '1份', amount: 100, amountUnit: 'g',  kcal: 95,  protein: 21,   fat: 1,    carbs: 0.5, category: '蛋白質' },
   { id: 'steak',     name: '牛排（沙朗）',   unit: '1塊', amount: 200, amountUnit: 'g',  kcal: 400, protein: 39,   fat: 27,   carbs: 0,   category: '蛋白質' },
   { id: 'patty',     name: '漢堡排',         unit: '1塊', amount: 100, amountUnit: 'g',  kcal: 255, protein: 17,   fat: 20,   carbs: 0,   category: '蛋白質' },
+  { id: 'teaegg',    name: '超商茶葉蛋',     unit: '1顆', amount: 60,  amountUnit: 'g',  kcal: 75,  protein: 7,    fat: 5,    carbs: 2,   category: '蛋白質' },
   // 脂肪
   { id: 'oliveoil',  name: '橄欖油',         unit: '1匙', amount: 15,  amountUnit: 'ml', kcal: 125, protein: 0,    fat: 13.5, carbs: 0,   category: '脂肪' },
   { id: 'butter',    name: '無鹽奶油',       unit: '1小塊', amount: 10, amountUnit: 'g', kcal: 70,  protein: 0,    fat: 8,    carbs: 0,   category: '脂肪' },
   { id: 'walnut',    name: '核桃',           unit: '1把', amount: 25,  amountUnit: 'g',  kcal: 165, protein: 4,    fat: 16.5, carbs: 3.5, category: '脂肪' },
+  // 便當（依營養標示）
+  { id: 'gymbox',    name: '全家健身G肉餐盒', unit: '1盒', amount: 385, amountUnit: 'g', kcal: 481, protein: 30,   fat: 10.4, carbs: 66.6, category: '便當' },
   // 飲品
   { id: 'soymilk',   name: '無糖豆漿',       unit: '1杯', amount: 250, amountUnit: 'ml', kcal: 85,  protein: 8.5,  fat: 4.5,  carbs: 2.5, category: '飲品' },
   { id: 'milk',      name: '全脂鮮奶',       unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 150, protein: 7.5,  fat: 8,    carbs: 11.5, category: '飲品' },
   { id: 'coffee',    name: '黑咖啡',         unit: '1杯', amount: 240, amountUnit: 'ml', kcal: 5,   protein: 0.5,  fat: 0,    carbs: 0,   category: '飲品' },
   { id: 'tea',       name: '無糖茶',         unit: '1杯', amount: 500, amountUnit: 'ml', kcal: 0,   protein: 0,    fat: 0,    carbs: 0,   category: '飲品' },
   { id: 'milktea',   name: '無糖鮮奶茶',     unit: '1杯', amount: 500, amountUnit: 'ml', kcal: 95,  protein: 5,    fat: 5,    carbs: 7.5, category: '飲品' },
+  { id: 'unisoy',    name: '統一無糖高纖豆漿', unit: '1瓶', amount: 400, amountUnit: 'ml', kcal: 167, protein: 15,  fat: 7.6,  carbs: 14,  category: '飲品' },
 ];
 
-const CATEGORIES = ['澱粉', '蛋白質', '脂肪', '飲品', '自訂'];
+const CATEGORIES = ['澱粉', '蛋白質', '脂肪', '便當', '飲品', '自訂'];
 const STORAGE_KEY = 'calorie-calc';
 const DEFAULT_TARGET = 900;
 const DEFAULT_PROTEIN_TARGET = 120;
