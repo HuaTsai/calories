@@ -113,6 +113,7 @@
   }
   .food-text { flex: 1; min-width: 0; }
   .food-name { font-weight: 500; display: block; }
+  .food-serving { font: 500 12px var(--mono); color: var(--ink-soft); margin-left: 8px; font-weight: 500; }
   .food-spec { font: 500 12px var(--mono); color: var(--ink-soft); display: block; margin-top: 1px; }
   .food.checked { background: #eef4ec; }
   .food.checked .food-name { font-weight: 700; }
@@ -362,9 +363,13 @@ function macroText(food, qty) {
   return parts.length ? `｜${parts.join('・')}` : '';
 }
 
-function specText(food) {
+function servingText(food) {
   const amountPart = food.amount ? `（${food.amount}${food.amountUnit}）` : '';
-  return `${food.unit}${amountPart}｜${food.kcal} kcal${macroText(food, 1)}`;
+  return `${food.unit}${amountPart}`;
+}
+
+function specText(food) {
+  return `${food.kcal} kcal${macroText(food, 1)}`;
 }
 
 function subtotalText(food, qty) {
@@ -414,6 +419,10 @@ function renderFoods() {
       const name = document.createElement('span');
       name.className = 'food-name';
       name.textContent = food.name;
+      const serving = document.createElement('span');
+      serving.className = 'food-serving';
+      serving.textContent = servingText(food);
+      name.appendChild(serving);
       const spec = document.createElement('span');
       spec.className = 'food-spec';
       spec.textContent = specText(food);
